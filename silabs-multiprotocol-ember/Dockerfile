@@ -108,7 +108,11 @@ RUN \
 #       openjdk-21-jre \
        git-lfs \
        unzip \
-       openjdk-17-jre-headless
+    && curl -fL -o /tmp/jdk-21.0.8_linux-x64_bin.deb \
+       https://download.oracle.com/java/21/archive/jdk-21.0.8_linux-x64_bin.deb \
+    && echo "7d3653263a059645f90a0aeb4d24b372840f25bbbfa113f870e7e352e0fcdade  /tmp/jdk-21.0.8_linux-x64_bin.deb" | sha256sum -c - \
+    && apt-get install -y --no-install-recommends /tmp/jdk-21.0.8_linux-x64_bin.deb \
+    && rm /tmp/jdk-21.0.8_linux-x64_bin.deb
 
 COPY --from=silabs-tools /opt/slc_cli/ /usr/src/slc_cli/
 
