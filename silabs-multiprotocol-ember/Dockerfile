@@ -207,6 +207,8 @@ RUN \
     && (apt-get update || true) \
     # Install npm/nodejs for WebUI manually to avoid systemd getting pulled in \
     && apt-get install -y --no-install-recommends \
+       git \
+       git-lfs \
        nodejs \
        npm \
        iproute2 \
