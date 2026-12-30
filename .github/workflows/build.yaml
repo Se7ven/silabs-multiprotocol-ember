@@ -77,7 +77,7 @@ jobs:
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: linux/arm64,linux/amd64,linux/arm/v7
-          image: tonistiigi/binfmt:latest
+          image: tonistiigi/binfmt:qemu-v9.2.2
       - name: Build
         run: |
           docker run --rm --privileged \
