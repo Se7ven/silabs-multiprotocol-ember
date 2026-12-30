@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+Updates:
+- simplicity sdk -> v2025.6.3
+
 ## 1.0.4
 
 Updates:
