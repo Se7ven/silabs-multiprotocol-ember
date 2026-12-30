@@ -1,5 +1,10 @@
 ARG BUILD_FROM
 ARG BUILD_ARCH
+
+# Reuse SLC CLI from the previous public builder image because the Silabs
+# download endpoint currently returns HTTP 403 to Docker/CI.
+FROM --platform=linux/amd64 ghcr.io/se7ven/silabs-firmware-builder:27b92fe64f4a6d22 AS silabs-tools
+
 FROM --platform=linux/amd64 debian:bookworm AS cross-builder-base
 
 ENV \
@@ -103,11 +108,9 @@ RUN \
 #       openjdk-21-jre \
        git-lfs \
        unzip \
-    && curl -O https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.deb \
-    && dpkg -i jdk-21_linux-x64_bin.deb \
-    && curl -O https://www.silabs.com/documents/login/software/slc_cli_linux.zip \
-    && unzip slc_cli_linux.zip \
-    && cd slc_cli/ && chmod +x slc
+       openjdk-17-jre-headless
+
+COPY --from=silabs-tools /opt/slc_cli/ /usr/src/slc_cli/
 
 ENV PATH="/usr/src/slc_cli/:$PATH"
 
