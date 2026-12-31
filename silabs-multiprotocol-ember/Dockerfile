@@ -119,9 +119,13 @@ COPY --from=silabs-tools /opt/slc_cli/ /usr/src/slc_cli/
 ENV PATH="/usr/src/slc_cli/:$PATH"
 
 RUN \
-   set -x \
-    && git clone --depth 1 -b ${GECKO_SDK_VERSION} \
-    https://github.com/SiliconLabs/simplicity_sdk.git
+    set -x \
+    && curl -fL -o /tmp/simplicity-sdk.zip \
+       "https://github.com/SiliconLabs/simplicity_sdk/releases/download/${GECKO_SDK_VERSION}/simplicity-sdk.zip" \
+    && echo "c7cf5c002e26f6561fbbd392b9c6e159c607f77d92cbb55abad0ff7b0ff4cbf8  /tmp/simplicity-sdk.zip" | sha256sum -c - \
+    && mkdir simplicity_sdk \
+    && unzip -q /tmp/simplicity-sdk.zip -d simplicity_sdk \
+    && rm /tmp/simplicity-sdk.zip
 
 #RUN \
 #    set -x \
