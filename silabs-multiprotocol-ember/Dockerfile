@@ -1,5 +1,10 @@
 ARG BUILD_FROM
 ARG BUILD_ARCH
+
+# Reuse SLC CLI from the previous public builder image because the Silabs
+# download endpoint currently returns HTTP 403 to Docker/CI.
+FROM --platform=linux/amd64 ghcr.io/se7ven/silabs-firmware-builder:27b92fe64f4a6d22 AS silabs-tools
+
 FROM --platform=linux/amd64 debian:bookworm AS cross-builder-base
 
 ENV \
@@ -103,18 +108,24 @@ RUN \
 #       openjdk-21-jre \
        git-lfs \
        unzip \
-    && curl -O https://download.oracle.com/java/21/latest/jdk-21_linux-x64_bin.deb \
-    && dpkg -i jdk-21_linux-x64_bin.deb \
-    && curl -O https://www.silabs.com/documents/login/software/slc_cli_linux.zip \
-    && unzip slc_cli_linux.zip \
-    && cd slc_cli/ && chmod +x slc
+    && curl -fL -o /tmp/jdk-21.0.8_linux-x64_bin.deb \
+       https://download.oracle.com/java/21/archive/jdk-21.0.8_linux-x64_bin.deb \
+    && echo "7d3653263a059645f90a0aeb4d24b372840f25bbbfa113f870e7e352e0fcdade  /tmp/jdk-21.0.8_linux-x64_bin.deb" | sha256sum -c - \
+    && apt-get install -y --no-install-recommends /tmp/jdk-21.0.8_linux-x64_bin.deb \
+    && rm /tmp/jdk-21.0.8_linux-x64_bin.deb
+
+COPY --from=silabs-tools /opt/slc_cli/ /usr/src/slc_cli/
 
 ENV PATH="/usr/src/slc_cli/:$PATH"
 
 RUN \
-   set -x \
-    && git clone --depth 1 -b ${GECKO_SDK_VERSION} \
-    https://github.com/SiliconLabs/simplicity_sdk.git
+    set -x \
+    && curl -fL -o /tmp/simplicity-sdk.zip \
+       "https://github.com/SiliconLabs/simplicity_sdk/releases/download/${GECKO_SDK_VERSION}/simplicity-sdk.zip" \
+    && echo "c7cf5c002e26f6561fbbd392b9c6e159c607f77d92cbb55abad0ff7b0ff4cbf8  /tmp/simplicity-sdk.zip" | sha256sum -c - \
+    && mkdir simplicity_sdk \
+    && unzip -q /tmp/simplicity-sdk.zip -d simplicity_sdk \
+    && rm /tmp/simplicity-sdk.zip
 
 #RUN \
 #    set -x \
@@ -200,6 +211,8 @@ RUN \
     && (apt-get update || true) \
     # Install npm/nodejs for WebUI manually to avoid systemd getting pulled in \
     && apt-get install -y --no-install-recommends \
+       git \
+       git-lfs \
        nodejs \
        npm \
        iproute2 \
