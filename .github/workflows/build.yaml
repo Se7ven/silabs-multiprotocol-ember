@@ -37,7 +37,7 @@ jobs:
 
 
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ${{ matrix.arch.runner }}
     permissions:
       contents: read
       packages: write
@@ -45,14 +45,24 @@ jobs:
     env:
       DOCKER_ARGS: ${{needs.variables.outputs.DOCKER_ARGS}}
     strategy:
+      fail-fast: false
       matrix:
         arch:
           - arch: aarch64
             from: ghcr.io/home-assistant/aarch64-base-debian:bookworm
+            runner: ubuntu-22.04-arm
+            builder: homeassistant/aarch64-builder
+            qemu_platforms: linux/amd64
           - arch: armv7
             from: ghcr.io/home-assistant/armv7-base-debian:bookworm
+            runner: ubuntu-22.04
+            builder: homeassistant/armv7-builder
+            qemu_platforms: linux/arm/v7
           - arch: amd64
             from: ghcr.io/home-assistant/amd64-base-debian:bookworm
+            runner: ubuntu-22.04
+            builder: homeassistant/amd64-builder
+            qemu_platforms: ''
     steps:
       - uses: actions/checkout@v3
       - name: set version
@@ -74,9 +84,11 @@ jobs:
         with:
           username: ${{ vars.DOCKER_LOGIN }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-      - uses: docker/setup-qemu-action@v3
+      - name: Set up QEMU
+        if: matrix.arch.qemu_platforms != ''
+        uses: docker/setup-qemu-action@v3
         with:
-          platforms: linux/arm64,linux/amd64,linux/arm/v7
+          platforms: ${{ matrix.arch.qemu_platforms }}
           image: tonistiigi/binfmt:qemu-v9.2.2
       - name: Build
         run: |
@@ -84,7 +96,7 @@ jobs:
               -v /home/runner/.docker:/root/.docker \
               --ulimit memlock=100000000000:100000000000 \
               -v /run/docker.sock:/run/docker.sock:rw \
-              -v $(pwd)/silabs-multiprotocol-ember:/data homeassistant/amd64-builder --${{ matrix.arch.arch }} -t /data \
+              -v $(pwd)/silabs-multiprotocol-ember:/data ${{ matrix.arch.builder }} --${{ matrix.arch.arch }} -t /data \
               ${{ env.DOCKER_ARGS }}
 #          docker push ghcr.io/se7ven/${{ matrix.arch.arch }}-addon-silabs-multiprotocol-ebmer:$GITHUB_REF
 
